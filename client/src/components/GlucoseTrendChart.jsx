@@ -6,6 +6,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
 } from 'recharts';
 import { LineChart as LineChartIcon } from 'lucide-react';
 import { formatDisplayDate, formatShortDate, formatMonthLabel } from '../utils/dateUtils';
@@ -67,23 +68,32 @@ export function GlucoseTrendChart({
         ) : (
           <div className="h-[260px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
+              <LineChart data={chartData} margin={{ top: 10, right: 16, left: 6, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                 <XAxis
                   dataKey="label"
+                  padding={{ left: 10, right: 10 }}
+                  tickMargin={8}
                   tick={{ fontSize: 12, fill: '#64748B' }}
                   axisLine={{ stroke: '#CBD5E1' }}
                   tickLine={false}
                 />
                 <YAxis
-                  unit=" mg/dL"
-                  width={68}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  width={54}
+                  tick={{ fontSize: 12, fill: '#64748B' }}
                   axisLine={false}
                   tickLine={false}
                   domain={['auto', 'auto']}
+                  label={{
+                    value: 'mg/dL',
+                    angle: -90,
+                    position: 'insideLeft',
+                    offset: 4,
+                    style: { fontSize: 11, fill: '#64748B', textAnchor: 'middle' },
+                  }}
                 />
                 <Tooltip content={<CustomTooltip />} />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
                 <Line
                   type="monotone"
                   dataKey="average"

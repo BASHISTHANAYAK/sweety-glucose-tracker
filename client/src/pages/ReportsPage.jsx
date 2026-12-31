@@ -178,9 +178,9 @@ export function ReportsPage() {
               value={summary?.totalReadings ?? 0}
               subtitle={
                 activeTab === 'monthly'
-                  ? 'Entire previous calendar month'
+                  ? 'Previous calendar month'
                   : activeTab === 'month-to-date'
-                    ? 'First of month through selected date'
+                    ? 'Month-to-date count'
                     : 'Selected date only'
               }
               icon={ClipboardCheck}

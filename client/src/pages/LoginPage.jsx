@@ -40,7 +40,8 @@ export function LoginPage() {
 
     try {
       const user = await login({ email: email.trim(), password });
-      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
+      const displayName = user.name.startsWith('Dr.') ? user.name : user.name.split(' ')[0];
+      toast.success(`Welcome back, ${displayName}!`);
       navigate(user.role === 'doctor' ? '/doctor' : '/', { replace: true });
     } catch (err) {
       setSubmitError(getApiErrorMessage(err, 'Invalid email or password.'));
