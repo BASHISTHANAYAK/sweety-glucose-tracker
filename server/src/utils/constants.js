@@ -12,13 +12,6 @@ export const TIME_SLOT_LABELS = {
   after_dinner: 'After dinner',
 };
 
-export const TIME_SLOT_ORDER = {
-  morning_fasting: 1,
-  after_breakfast: 2,
-  after_lunch: 3,
-  after_dinner: 4,
-};
-
 export const MIN_GLUCOSE = 40;
 export const MAX_GLUCOSE = 600;
 export const MAX_READINGS_PER_DAY = 4;

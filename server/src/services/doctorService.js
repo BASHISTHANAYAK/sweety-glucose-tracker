@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 import { AppError } from '../utils/errors.js';
+import { SLOT_ORDER_SQL } from './readingService.js';
 
 export async function getAssignedPatients(doctorId, search = '') {
   const params = [doctorId];
@@ -23,7 +24,7 @@ export async function getAssignedPatients(doctorId, search = '') {
          SELECT lr.glucose_value
          FROM readings lr
          WHERE lr.user_id = u.id
-         ORDER BY lr.reading_date DESC, lr.created_at DESC
+         ORDER BY lr.reading_date DESC, ${SLOT_ORDER_SQL} DESC
          LIMIT 1
        ) AS latest_glucose_value
      FROM doctor_patients dp

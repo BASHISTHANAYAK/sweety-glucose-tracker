@@ -10,6 +10,9 @@ import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
+app.disable('x-powered-by');
+app.set('etag', false);
+
 app.use(
   cors({
     origin: env.clientUrl,
@@ -18,6 +21,12 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
+
+// Prevent browsers and proxies from caching private health data across sessions.
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });

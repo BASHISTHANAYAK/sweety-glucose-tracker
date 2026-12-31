@@ -65,22 +65,23 @@ export async function getReadings({
 
   const whereClause = conditions.join(' AND ');
 
-  const countResult = await pool.query(
-    `SELECT COUNT(*)::int AS total FROM readings WHERE ${whereClause}`,
-    params
-  );
+  const queryParams = [...params, safeLimit, offset];
+  const [countResult, dataResult] = await Promise.all([
+    pool.query(
+      `SELECT COUNT(*)::int AS total FROM readings WHERE ${whereClause}`,
+      params
+    ),
+    pool.query(
+      `SELECT id, user_id, reading_date, time_slot, glucose_value, created_at, updated_at
+       FROM readings
+       WHERE ${whereClause}
+       ORDER BY reading_date DESC, ${SLOT_ORDER_SQL} ASC
+       LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}`,
+      queryParams
+    ),
+  ]);
   const totalRecords = countResult.rows[0].total;
   const totalPages = totalRecords === 0 ? 0 : Math.ceil(totalRecords / safeLimit);
-
-  const queryParams = [...params, safeLimit, offset];
-  const dataResult = await pool.query(
-    `SELECT id, user_id, reading_date, time_slot, glucose_value, created_at, updated_at
-     FROM readings
-     WHERE ${whereClause}
-     ORDER BY reading_date DESC, ${SLOT_ORDER_SQL} ASC
-     LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}`,
-    queryParams
-  );
 
   return {
     readings: dataResult.rows.map(formatReading),
