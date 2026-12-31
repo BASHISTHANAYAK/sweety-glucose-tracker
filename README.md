@@ -2,6 +2,19 @@
 
 A full-stack web application for logging daily blood glucose readings, viewing structured reports, and tracking trends over time. Includes a read-only doctor dashboard for reviewing assigned patients.
 
+## Engineering Practices
+
+- React StrictMode for detecting potential side effects.
+- AbortController for request cancellation and stale-response prevention.
+- Modular architecture with separation of concerns.
+- Frontend, backend and database-level validation.
+- Parameterized SQL queries and database constraints.
+- JWT authentication using HTTP-only cookies.
+- Role-based authorization and user data isolation.
+- Server-side pagination and parallel data fetching.
+- Automated frontend and backend tests.
+
+> React StrictMode intentionally double-invokes mount effects during development, which may show canceled requests or repeated `401` checks on `/api/auth/me` in DevTools. To verify single-request production behavior, run `npm run build` followed by `npm run preview` in the `client` directory.
 
 ## Screenshots
 
@@ -140,7 +153,7 @@ DATABASE_URL=postgresql://postgres:your_password@localhost:5432/sweety_db
 TEST_DATABASE_URL=postgresql://postgres:your_password@localhost:5432/sweety_test_db
 JWT_SECRET=replace_with_a_long_random_secret_string
 JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
+CLIENT_URL=http://localhost:5173,http://localhost:4173,http://localhost:4174
 APP_TIMEZONE=Asia/Kolkata
 ```
 
@@ -179,6 +192,8 @@ Start the backend in one terminal:
 cd server
 npm run dev
 ```
+
+*(You can also run `npm start` to start the backend without file watching.)*
 
 Start the frontend in a second terminal:
 
@@ -229,4 +244,18 @@ npm run build
 | `GET` | `/api/doctor/patients/:id/readings` | Doctor | Paginated readings for an assigned patient |
 | `GET` | `/api/doctor/patients/:id/reports` | Doctor | Reports (`type=daily\|month-to-date\|monthly\|trends`) for an assigned patient |
 
+## Notes
+
+### Assumptions
+
+- Reading dates are stored without timestamps to avoid timezone issues.
+- Monthly reports cover the previous calendar month.
+- All newly registered users are patients. Doctor accounts are created through the seed script.
+
+### Possible Improvements
+
+- Export reports as PDF or CSV.
+- Add password reset functionality.
+- Add rate limiting to authentication endpoints.
+- Add end-to-end testing with Playwright.
 
