@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { readingsApi, reportsApi } from '../services/api';
+import { readingsApi, reportsApi, isRequestCanceled } from '../services/api';
 import { TIME_SLOTS } from '../utils/constants';
 import {
   getTodayDateString,
@@ -48,43 +48,56 @@ export function DashboardPage() {
   const [editingReading, setEditingReading] = useState(null);
   const [defaultModalValues, setDefaultModalValues] = useState(null);
 
-  const loadDashboard = useCallback(async () => {
-    setError('');
-    setLoading(true);
-    try {
-      const [mtdRes, dailyRes, recentRes] = await Promise.all([
-        reportsApi.monthToDate(today),
-        reportsApi.daily(today),
-        readingsApi.list({ page: 1, limit: 6 }),
-      ]);
-      setMtdReport(mtdRes.data);
-      setTodayReport(dailyRes.data);
-      setRecentReadings(recentRes.data.readings);
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load dashboard data.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [today]);
+  const loadDashboard = useCallback(
+    async (signal) => {
+      setError('');
+      setLoading(true);
+      try {
+        const [mtdRes, dailyRes, recentRes] = await Promise.all([
+          reportsApi.monthToDate(today, { signal }),
+          reportsApi.daily(today, { signal }),
+          readingsApi.list({ page: 1, limit: 6 }, { signal }),
+        ]);
+        setMtdReport(mtdRes.data);
+        setTodayReport(dailyRes.data);
+        setRecentReadings(recentRes.data.readings);
+      } catch (err) {
+        if (isRequestCanceled(err)) return;
+        setError(getApiErrorMessage(err, 'Failed to load dashboard data.'));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [today]
+  );
 
-  const loadTrends = useCallback(async (month) => {
+  const loadTrends = useCallback(async (month, signal) => {
     setTrendLoading(true);
     try {
-      const res = await reportsApi.trends(month);
+      const res = await reportsApi.trends(month, { signal });
       setTrendData(res.data);
-    } catch {
+    } catch (err) {
+      if (isRequestCanceled(err)) return;
       setTrendData(null);
     } finally {
-      setTrendLoading(false);
+      if (!signal?.aborted) {
+        setTrendLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    loadDashboard();
+    const controller = new AbortController();
+    loadDashboard(controller.signal);
+    return () => controller.abort();
   }, [loadDashboard]);
 
   useEffect(() => {
-    loadTrends(selectedMonth);
+    const controller = new AbortController();
+    loadTrends(selectedMonth, controller.signal);
+    return () => controller.abort();
   }, [loadTrends, selectedMonth]);
 
   const openAddModal = (defaults = null) => {

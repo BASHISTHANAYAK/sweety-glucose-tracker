@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, FilterX, AlertCircle, ClipboardList } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { readingsApi } from '../services/api';
+import { readingsApi, isRequestCanceled } from '../services/api';
 import { TIME_SLOTS, PAGE_LIMIT } from '../utils/constants';
 import { formatDisplayDate, getTodayDateString } from '../utils/dateUtils';
 import { getApiErrorMessage } from '../utils/validation';
@@ -26,26 +26,34 @@ export function ReadingsPage() {
   const [deletingReading, setDeletingReading] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadReadings = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const params = { page, limit: PAGE_LIMIT };
-      if (dateFilter) params.date = dateFilter;
-      if (slotFilter) params.timeSlot = slotFilter;
+  const loadReadings = useCallback(
+    async (signal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const params = { page, limit: PAGE_LIMIT };
+        if (dateFilter) params.date = dateFilter;
+        if (slotFilter) params.timeSlot = slotFilter;
 
-      const res = await readingsApi.list(params);
-      setReadings(res.data.readings);
-      setPagination(res.data.pagination);
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load readings.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [page, dateFilter, slotFilter]);
+        const res = await readingsApi.list(params, { signal });
+        setReadings(res.data.readings);
+        setPagination(res.data.pagination);
+      } catch (err) {
+        if (isRequestCanceled(err)) return;
+        setError(getApiErrorMessage(err, 'Failed to load readings.'));
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [page, dateFilter, slotFilter]
+  );
 
   useEffect(() => {
-    loadReadings();
+    const controller = new AbortController();
+    loadReadings(controller.signal);
+    return () => controller.abort();
   }, [loadReadings]);
 
   const handleSave = async (payload) => {

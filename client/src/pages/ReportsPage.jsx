@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Activity,
   TrendingUp,
@@ -8,8 +8,8 @@ import {
   AlertCircle,
   BarChart3,
 } from 'lucide-react';
-import { reportsApi } from '../services/api';
-import { getTodayDateString, formatDateRange } from '../utils/dateUtils';
+import { reportsApi, isRequestCanceled } from '../services/api';
+import { getTodayDateString, formatDateRange, getReportMonth } from '../utils/dateUtils';
 import { getApiErrorMessage } from '../utils/validation';
 import { SummaryCard } from '../components/SummaryCard';
 import { SkeletonCard, SkeletonRows } from '../components/SkeletonCard';
@@ -30,39 +30,47 @@ export function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadReport = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      let reportRes;
-      if (activeTab === 'daily') {
-        reportRes = await reportsApi.daily(selectedDate);
-        setTrendData(null);
-      } else if (activeTab === 'month-to-date') {
-        reportRes = await reportsApi.monthToDate(selectedDate);
-      } else {
-        reportRes = await reportsApi.monthly(selectedDate);
-      }
-
-      setReport(reportRes.data);
-
-      if (activeTab !== 'daily' && reportRes.data?.startDate) {
-        const monthStr = reportRes.data.startDate.slice(0, 7);
-        const trendRes = await reportsApi.trends(monthStr);
-        setTrendData(trendRes.data);
-      }
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load report.'));
-      setReport(null);
-      setTrendData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeTab, selectedDate]);
-
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function loadReport() {
+      setLoading(true);
+      setError('');
+      try {
+        if (activeTab === 'daily') {
+          const reportRes = await reportsApi.daily(selectedDate, { signal });
+          setReport(reportRes.data);
+          setTrendData(null);
+        } else {
+          const monthStr = getReportMonth(activeTab, selectedDate);
+          const reportPromise =
+            activeTab === 'month-to-date'
+              ? reportsApi.monthToDate(selectedDate, { signal })
+              : reportsApi.monthly(selectedDate, { signal });
+
+          const [reportRes, trendRes] = await Promise.all([
+            reportPromise,
+            reportsApi.trends(monthStr, { signal }),
+          ]);
+          setReport(reportRes.data);
+          setTrendData(trendRes.data);
+        }
+      } catch (err) {
+        if (isRequestCanceled(err)) return;
+        setError(getApiErrorMessage(err, 'Failed to load report.'));
+        setReport(null);
+        setTrendData(null);
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
     loadReport();
-  }, [loadReport]);
+    return () => controller.abort();
+  }, [activeTab, selectedDate]);
 
   const summary = report?.summary;
   const hasReadings = Boolean(summary && summary.totalReadings > 0);

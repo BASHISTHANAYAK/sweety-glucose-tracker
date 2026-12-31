@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Search,
   Users,
@@ -10,13 +10,14 @@ import {
   AlertCircle,
   Lock,
 } from 'lucide-react';
-import { doctorApi } from '../services/api';
+import { doctorApi, isRequestCanceled } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
 import { PAGE_LIMIT } from '../utils/constants';
 import {
   getTodayDateString,
   formatDisplayDate,
   formatDateRange,
+  getReportMonth,
 } from '../utils/dateUtils';
 import { getApiErrorMessage } from '../utils/validation';
 import { SummaryCard } from '../components/SummaryCard';
@@ -53,86 +54,107 @@ export function DoctorDashboardPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
-  const loadPatients = useCallback(async (query) => {
-    setPatientsLoading(true);
-    setPatientsError('');
-    try {
-      const res = await doctorApi.patients(query);
-      const list = res.data.patients;
-      setPatients(list);
-      setSelectedPatient((prev) => {
-        if (prev && list.some((p) => p.id === prev.id)) return prev;
-        return list.length > 0 ? list[0] : null;
-      });
-    } catch (err) {
-      setPatientsError(getApiErrorMessage(err, 'Failed to load assigned patients.'));
-    } finally {
-      setPatientsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadPatients(debouncedSearch);
-  }, [loadPatients, debouncedSearch]);
+    const controller = new AbortController();
+    const { signal } = controller;
 
-  const loadPatientReports = useCallback(async () => {
-    if (!selectedPatient) return;
-    setDetailLoading(true);
-    setDetailError('');
-    try {
-      const reportRes = await doctorApi.patientReports(selectedPatient.id, {
-        type: reportType,
-        date: selectedDate,
-      });
-      setReport(reportRes.data);
-
-      if (reportType !== 'daily' && reportRes.data?.startDate) {
-        const monthStr = reportRes.data.startDate.slice(0, 7);
-        const trendRes = await doctorApi.patientReports(selectedPatient.id, {
-          type: 'trends',
-          month: monthStr,
+    async function loadPatients() {
+      setPatientsLoading(true);
+      setPatientsError('');
+      try {
+        const res = await doctorApi.patients(debouncedSearch, { signal });
+        const list = res.data.patients;
+        setPatients(list);
+        setSelectedPatient((prev) => {
+          if (prev && list.some((p) => p.id === prev.id)) return prev;
+          return list.length > 0 ? list[0] : null;
         });
-        setTrendData(trendRes.data);
-      } else {
-        setTrendData(null);
+      } catch (err) {
+        if (isRequestCanceled(err)) return;
+        setPatientsError(getApiErrorMessage(err, 'Failed to load assigned patients.'));
+      } finally {
+        if (!signal.aborted) {
+          setPatientsLoading(false);
+        }
       }
-    } catch (err) {
-      setDetailError(getApiErrorMessage(err, 'Failed to load patient report.'));
-      setReport(null);
-      setTrendData(null);
-    } finally {
-      setDetailLoading(false);
     }
-  }, [selectedPatient, reportType, selectedDate]);
 
-  const loadPatientReadings = useCallback(async () => {
-    if (!selectedPatient) return;
-    setDetailLoading(true);
-    setDetailError('');
-    try {
-      const res = await doctorApi.patientReadings(selectedPatient.id, {
-        page,
-        limit: PAGE_LIMIT,
-      });
-      setReadings(res.data.readings);
-      setPagination(res.data.pagination);
-    } catch (err) {
-      setDetailError(getApiErrorMessage(err, 'Failed to load patient readings.'));
-      setReadings([]);
-      setPagination(null);
-    } finally {
-      setDetailLoading(false);
-    }
-  }, [selectedPatient, page]);
+    loadPatients();
+    return () => controller.abort();
+  }, [debouncedSearch]);
 
   useEffect(() => {
     if (!selectedPatient) return;
-    if (viewMode === 'reports') {
-      loadPatientReports();
-    } else {
-      loadPatientReadings();
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function loadPatientDetails() {
+      setDetailLoading(true);
+      setDetailError('');
+      try {
+        if (viewMode === 'reports') {
+          if (reportType === 'daily') {
+            const reportRes = await doctorApi.patientReports(
+              selectedPatient.id,
+              { type: reportType, date: selectedDate },
+              { signal }
+            );
+            setReport(reportRes.data);
+            setTrendData(null);
+          } else {
+            const monthStr = getReportMonth(reportType, selectedDate);
+            const [reportRes, trendRes] = await Promise.all([
+              doctorApi.patientReports(
+                selectedPatient.id,
+                { type: reportType, date: selectedDate },
+                { signal }
+              ),
+              doctorApi.patientReports(
+                selectedPatient.id,
+                { type: 'trends', month: monthStr },
+                { signal }
+              ),
+            ]);
+            setReport(reportRes.data);
+            setTrendData(trendRes.data);
+          }
+        } else {
+          const res = await doctorApi.patientReadings(
+            selectedPatient.id,
+            { page, limit: PAGE_LIMIT },
+            { signal }
+          );
+          setReadings(res.data.readings);
+          setPagination(res.data.pagination);
+        }
+      } catch (err) {
+        if (isRequestCanceled(err)) return;
+        setDetailError(
+          getApiErrorMessage(
+            err,
+            viewMode === 'reports'
+              ? 'Failed to load patient report.'
+              : 'Failed to load patient readings.'
+          )
+        );
+        if (viewMode === 'reports') {
+          setReport(null);
+          setTrendData(null);
+        } else {
+          setReadings([]);
+          setPagination(null);
+        }
+      } finally {
+        if (!signal.aborted) {
+          setDetailLoading(false);
+        }
+      }
     }
-  }, [selectedPatient, viewMode, loadPatientReports, loadPatientReadings]);
+
+    loadPatientDetails();
+    return () => controller.abort();
+  }, [selectedPatient, viewMode, reportType, selectedDate, page]);
 
   const summary = report?.summary;
   const hasReadings = Boolean(summary && summary.totalReadings > 0);
@@ -207,7 +229,12 @@ export function DoctorDashboardPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        if (selectedPatient?.id === patient.id) return;
                         setSelectedPatient(patient);
+                        setReport(null);
+                        setTrendData(null);
+                        setReadings([]);
+                        setPagination(null);
                         setPage(1);
                       }}
                       className={`w-full text-left px-4 py-3.5 transition-colors ${

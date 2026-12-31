@@ -40,6 +40,22 @@ export function getCurrentMonthString() {
   return getTodayDateString().slice(0, 7);
 }
 
+export function getPreviousMonthString(dateStr) {
+  const [year, month] = dateStr.split('-').map(Number);
+  if (month === 1) {
+    return `${year - 1}-12`;
+  }
+  return `${year}-${String(month - 1).padStart(2, '0')}`;
+}
+
+export function getReportMonth(reportType, dateStr) {
+  if (!dateStr || typeof dateStr !== 'string') return getCurrentMonthString();
+  if (reportType === 'monthly') {
+    return getPreviousMonthString(dateStr);
+  }
+  return dateStr.slice(0, 7);
+}
+
 export function formatDisplayDate(dateStr) {
   if (!dateStr || typeof dateStr !== 'string') return '';
   const parts = dateStr.split('-').map(Number);

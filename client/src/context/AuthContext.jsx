@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { authApi } from '../services/api';
+import { createContext, useContext, useState, useEffect } from 'react';
+import { authApi, isRequestCanceled, setUnauthorizedHandler } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -7,20 +7,39 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const checkAuth = useCallback(async () => {
-    try {
-      const response = await authApi.me();
-      setUser(response.data.user);
-    } catch {
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
       setUser(null);
-    } finally {
-      setLoading(false);
-    }
+    });
+
+    return () => {
+      setUnauthorizedHandler(null);
+    };
   }, []);
 
   useEffect(() => {
-    checkAuth();
-  }, [checkAuth]);
+    const controller = new AbortController();
+
+    async function checkSession() {
+      try {
+        const response = await authApi.me({ signal: controller.signal });
+        setUser(response.data.user);
+      } catch (err) {
+        if (isRequestCanceled(err)) return;
+        setUser(null);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    checkSession();
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
 
   const login = async (credentials) => {
     const response = await authApi.login(credentials);
@@ -35,8 +54,11 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    await authApi.logout();
-    setUser(null);
+    try {
+      await authApi.logout();
+    } finally {
+      setUser(null);
+    }
   };
 
   return (
