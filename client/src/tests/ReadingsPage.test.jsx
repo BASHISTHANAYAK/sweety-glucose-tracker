@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { ReadingsPage } from '../pages/ReadingsPage';
 import { readingsApi } from '../services/api';
+import { getApiErrorMessage } from '../utils/validation';
 
 vi.mock('../services/api', () => ({
   isRequestCanceled: (err) => err?.code === 'ERR_CANCELED',
@@ -42,5 +43,22 @@ describe('ReadingsPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Database unavailable.')).toBeInTheDocument();
     });
+  });
+});
+
+describe('getApiErrorMessage', () => {
+  it('distinguishes network failures, server errors, and API error messages', () => {
+    expect(getApiErrorMessage(new Error('Network Error'), 'Invalid email or password.')).toBe(
+      'Unable to connect to the server. Please make sure the backend is running.'
+    );
+    expect(getApiErrorMessage({ response: { status: 500, data: {} } }, 'Fallback')).toBe(
+      'A server error occurred. Please try again later.'
+    );
+    expect(
+      getApiErrorMessage(
+        { response: { status: 401, data: { message: 'Invalid email or password.' } } },
+        'Fallback'
+      )
+    ).toBe('Invalid email or password.');
   });
 });

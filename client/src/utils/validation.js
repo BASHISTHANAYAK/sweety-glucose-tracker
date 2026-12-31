@@ -36,5 +36,17 @@ export function validateReadingForm({ readingDate, timeSlot, glucoseValue }) {
 }
 
 export function getApiErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
-  return err?.response?.data?.message || fallback;
+  if (!err?.response) {
+    return 'Unable to connect to the server. Please make sure the backend is running.';
+  }
+
+  if (err.response.data?.message) {
+    return err.response.data.message;
+  }
+
+  if (err.response.status >= 500) {
+    return 'A server error occurred. Please try again later.';
+  }
+
+  return fallback;
 }

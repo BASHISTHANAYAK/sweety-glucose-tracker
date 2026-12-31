@@ -329,44 +329,73 @@ export function DashboardPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Time Slot</th>
-                  <th className="px-5 py-3 text-right">Value</th>
-                  <th className="px-5 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentReadings.map((reading) => (
-                  <tr key={reading.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-5 py-3.5 font-medium text-slate-900 whitespace-nowrap">
-                      {formatDisplayDate(reading.readingDate)}
-                    </td>
-                    <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
-                      {reading.timeSlotLabel}
-                    </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap tabular-nums">
-                      <span className="font-semibold text-slate-900">{reading.glucoseValue}</span>{' '}
-                      <span className="text-xs text-slate-500">mg/dL</span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(reading)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-900"
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        Edit
-                      </button>
-                    </td>
+          <>
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3">Time Slot</th>
+                    <th className="px-5 py-3 text-right">Value</th>
+                    <th className="px-5 py-3 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {recentReadings.map((reading) => (
+                    <tr key={reading.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="px-5 py-3.5 font-medium text-slate-900 whitespace-nowrap">
+                        {formatDisplayDate(reading.readingDate)}
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
+                        {reading.timeSlotLabel}
+                      </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap tabular-nums">
+                        <span className="font-semibold text-slate-900">{reading.glucoseValue}</span>{' '}
+                        <span className="text-xs text-slate-500">mg/dL</span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(reading)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-900"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="sm:hidden divide-y divide-slate-100">
+              {recentReadings.map((reading) => (
+                <div key={reading.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900">
+                      {formatDisplayDate(reading.readingDate)}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">{reading.timeSlotLabel}</p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-sm font-bold text-slate-900 tabular-nums">
+                      {reading.glucoseValue}{' '}
+                      <span className="text-xs font-medium text-slate-500">mg/dL</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(reading)}
+                      aria-label={`Edit reading on ${reading.readingDate}`}
+                      className="rounded-lg border border-slate-200 p-1.5 text-teal-700 hover:border-teal-500 hover:bg-teal-50"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
