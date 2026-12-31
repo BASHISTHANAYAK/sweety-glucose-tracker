@@ -206,6 +206,28 @@ npm run build
 | `GET` | `/api/doctor/patients/:id/readings` | Doctor | Paginated readings for an assigned patient |
 | `GET` | `/api/doctor/patients/:id/reports` | Doctor | Reports (`type=daily\|month-to-date\|monthly\|trends`) for an assigned patient |
 
+## Screenshots
+
+All screenshots use synthetic demo data.
+
+### Login
+![Login Page](docs/screenshots/login.png)
+
+### Patient Dashboard
+![Patient Dashboard](docs/screenshots/patient-dashboard.png)
+
+### Readings & Pagination
+![My Readings](docs/screenshots/readings.png)
+
+### Reports & Monthly Trend
+![Reports](docs/screenshots/reports.png)
+
+### Doctor Dashboard (Read-Only)
+![Doctor Dashboard](docs/screenshots/doctor-dashboard.png)
+
+### Mobile Layout (390px)
+![Mobile Dashboard](docs/screenshots/mobile-dashboard.png)
+
 ## Notes and Assumptions
 
 - **Calendar Dates & Timezone:** Reading dates are stored as PostgreSQL `DATE` values. In `server/src/config/db.js`, `pg.types.setTypeParser(1082, (v) => v)` keeps `DATE` columns as plain `'YYYY-MM-DD'` strings so JSON serialization never shifts dates backward or forward across timezones. "Today" for future-date validation is evaluated using `APP_TIMEZONE` (defaulting to the server timezone if unset).
