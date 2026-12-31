@@ -7,6 +7,7 @@ import readingRoutes from './routes/readingRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import doctorRoutes from './routes/doctorRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
+import { AppError } from './utils/errors.js';
 
 const app = express();
 
@@ -15,7 +16,12 @@ app.set('etag', false);
 
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin(origin, callback) {
+      if (!origin || env.clientUrls.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new AppError('Origin not allowed by CORS policy.', 403));
+    },
     credentials: true,
   })
 );

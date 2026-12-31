@@ -106,4 +106,23 @@ describe('Authentication API', () => {
     expect(readingsRes.status).toBe(401);
     expect(reportsRes.status).toBe(401);
   });
+
+  it('allows explicit localhost origins with credentials and rejects unlisted origins', async () => {
+    const allowedOrigins = [
+      'http://localhost:5173',
+      'http://localhost:4173',
+      'http://localhost:4174',
+    ];
+
+    for (const origin of allowedOrigins) {
+      const res = await request(app).get('/api/health').set('Origin', origin);
+      expect(res.status).toBe(200);
+      expect(res.headers['access-control-allow-origin']).toBe(origin);
+      expect(res.headers['access-control-allow-credentials']).toBe('true');
+    }
+
+    const blocked = await request(app).get('/api/health').set('Origin', 'http://evil.example');
+    expect(blocked.status).toBe(403);
+    expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });

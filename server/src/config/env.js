@@ -3,6 +3,16 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const isTest = process.env.NODE_ENV === 'test';
+const defaultClientUrls = [
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://localhost:4174',
+];
+const clientUrls = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',')
+      .map((url) => url.trim())
+      .filter(Boolean)
+  : defaultClientUrls;
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -14,7 +24,7 @@ export const env = {
     : process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET || (isTest ? 'test-jwt-secret-key' : ''),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrls,
   appTimezone:
     process.env.APP_TIMEZONE || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
 };
