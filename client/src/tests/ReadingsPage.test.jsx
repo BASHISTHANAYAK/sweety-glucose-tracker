@@ -3,6 +3,7 @@ import { ReadingsPage } from '../pages/ReadingsPage';
 import { readingsApi } from '../services/api';
 
 vi.mock('../services/api', () => ({
+  isRequestCanceled: (err) => err?.code === 'ERR_CANCELED',
   readingsApi: {
     list: vi.fn(),
     create: vi.fn(),
