@@ -2,6 +2,29 @@
 
 A full-stack web application for logging daily blood glucose readings, viewing structured reports, and tracking trends over time. Includes a read-only doctor dashboard for reviewing assigned patients.
 
+
+## Screenshots
+
+All screenshots use synthetic demo data.
+
+### Login
+![Login Page](docs/screenshots/login.png)
+
+### Patient Dashboard
+![Patient Dashboard](docs/screenshots/patient-dashboard.png)
+
+### Readings & Pagination
+![My Readings](docs/screenshots/readings.png)
+
+### Reports & Monthly Trend
+![Reports](docs/screenshots/reports.png)
+
+### Doctor Dashboard (Read-Only)
+![Doctor Dashboard](docs/screenshots/doctor-dashboard.png)
+
+### Mobile Layout (390px)
+![Mobile Dashboard](docs/screenshots/mobile-dashboard.png)
+
 ## Features
 
 ### Mandatory Features
@@ -206,39 +229,4 @@ npm run build
 | `GET` | `/api/doctor/patients/:id/readings` | Doctor | Paginated readings for an assigned patient |
 | `GET` | `/api/doctor/patients/:id/reports` | Doctor | Reports (`type=daily\|month-to-date\|monthly\|trends`) for an assigned patient |
 
-## Screenshots
 
-All screenshots use synthetic demo data.
-
-### Login
-![Login Page](docs/screenshots/login.png)
-
-### Patient Dashboard
-![Patient Dashboard](docs/screenshots/patient-dashboard.png)
-
-### Readings & Pagination
-![My Readings](docs/screenshots/readings.png)
-
-### Reports & Monthly Trend
-![Reports](docs/screenshots/reports.png)
-
-### Doctor Dashboard (Read-Only)
-![Doctor Dashboard](docs/screenshots/doctor-dashboard.png)
-
-### Mobile Layout (390px)
-![Mobile Dashboard](docs/screenshots/mobile-dashboard.png)
-
-## Notes and Assumptions
-
-- **Calendar Dates & Timezone:** Reading dates are stored as PostgreSQL `DATE` values. In `server/src/config/db.js`, `pg.types.setTypeParser(1082, (v) => v)` keeps `DATE` columns as plain `'YYYY-MM-DD'` strings so JSON serialization never shifts dates backward or forward across timezones. "Today" for future-date validation is evaluated using `APP_TIMEZONE` (defaulting to the server timezone if unset).
-- **Previous Month Calculation:** Calculated using pure UTC year/month arithmetic to handle different month lengths, January-to-December year transitions, and February leap years accurately.
-- **Role Enforcement:** Public registration always persists `role = 'patient'`. Doctor accounts are provisioned via the seed script or database.
-- **Medical Disclaimer:** This application tracks and summarizes readings only and does not provide medical advice or diagnoses.
-
-## Possible Improvements
-
-- Export reports to CSV or PDF.
-- Add configurable personal target range bands on the trend chart.
-- Support password reset via email and refresh token rotation.
-- Add rate limiting on authentication endpoints for production deployment.
-- Add end-to-end tests with Playwright covering full user journeys.
